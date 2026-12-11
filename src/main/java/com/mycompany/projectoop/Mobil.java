@@ -1,14 +1,16 @@
 package com.mycompany.projectoop;
 
+/**
+ * [Pertemuan 5, 6, 7] Subclass Mobil yang mewarisi Kendaraan
+ * dan menerapkan Multiple Implements (DapatDicuci & DapatGaransi).
+ */
 public class Mobil extends Kendaraan implements DapatDicuci, DapatGaransi {
+    private static final long serialVersionUID = 1L;
     private int jumlahPintu;
 
-    public Mobil(String platNomor, String pemilik, int tahun, int jumlahPintu) throws Exception {
+    public Mobil(String platNomor, String pemilik, int tahun, int jumlahPintu) {
         super(platNomor, pemilik, tahun);
-        if (jumlahPintu <= 0) {
-            throw new Exception("Jumlah pintu harus lebih dari 0!");
-        }
-        this.jumlahPintu = jumlahPintu;
+        setJumlahPintu(jumlahPintu);
     }
 
     public int getJumlahPintu() {
@@ -16,33 +18,39 @@ public class Mobil extends Kendaraan implements DapatDicuci, DapatGaransi {
     }
 
     public void setJumlahPintu(int jumlahPintu) {
+        if (jumlahPintu <= 0 || jumlahPintu > 8) {
+            throw new IllegalArgumentException("Jumlah pintu mobil harus antara 1 hingga 8!");
+        }
         this.jumlahPintu = jumlahPintu;
     }
 
     @Override
-    public void tampilkanInfo() {
-        System.out.printf("[MOBIL] ");
-        super.tampilkanInfo();
-        System.out.printf(" | Pintu: %d%n", this.jumlahPintu);
+    public String getJenisKendaraan() {
+        return "MOBIL";
     }
 
     @Override
-    public void layananServis() {
-        System.out.println("-> Layanan: Ganti oli mesin, tune-up 4 roda, dan cek sistem AC.");
+    public String getDetailKhusus() {
+        return "Pintu: " + this.jumlahPintu;
     }
 
     @Override
-    public void hitungEstimasiBiayaServis() {
-        System.out.println("   [Biaya] Estimasi Servis Mobil: Rp 750.000");
+    public String getDeskripsiLayanan() {
+        return "Ganti oli mesin, tune-up 4 roda, dan pengecekan sistem AC.";
     }
 
     @Override
-    public void prosesCuci() {
-        System.out.println("   [Cuci] Mobil mendapatkan layanan cuci salju hidrolik gratis.");
+    public int hitungEstimasiBiayaServis() {
+        return isPrioritasExpress() ? 900_000 : 750_000;
     }
 
     @Override
-    public void klaimGaransi(int hari) {
-        System.out.println("   [Garansi] Kategori Mobil mendapatkan garansi servis selama " + hari + " hari.");
+    public String prosesCuci() {
+        return "[Cuci] Mobil mendapatkan layanan cuci salju hidrolik gratis.";
+    }
+
+    @Override
+    public String klaimGaransi(int hari) {
+        return "[Garansi] Kategori Mobil mendapatkan garansi servis selama " + hari + " hari.";
     }
 }

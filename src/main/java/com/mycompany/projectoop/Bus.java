@@ -1,14 +1,16 @@
 package com.mycompany.projectoop;
 
+/**
+ * [Pertemuan 5, 6, 7] Subclass Bus yang mewarisi Kendaraan
+ * dan mengimplementasikan interface DapatDicuci.
+ */
 public class Bus extends Kendaraan implements DapatDicuci {
+    private static final long serialVersionUID = 1L;
     private int kapasitasPenumpang;
 
-    public Bus(String platNomor, String pemilik, int tahun, int kapasitasPenumpang) throws Exception {
+    public Bus(String platNomor, String pemilik, int tahun, int kapasitasPenumpang) {
         super(platNomor, pemilik, tahun);
-        if (kapasitasPenumpang <= 0) {
-            throw new Exception("Kapasitas penumpang harus lebih dari 0!");
-        }
-        this.kapasitasPenumpang = kapasitasPenumpang;
+        setKapasitasPenumpang(kapasitasPenumpang);
     }
 
     public int getKapasitasPenumpang() {
@@ -16,28 +18,34 @@ public class Bus extends Kendaraan implements DapatDicuci {
     }
 
     public void setKapasitasPenumpang(int kapasitasPenumpang) {
+        if (kapasitasPenumpang <= 0 || kapasitasPenumpang > 100) {
+            throw new IllegalArgumentException("Kapasitas penumpang bus harus antara 1 hingga 100!");
+        }
         this.kapasitasPenumpang = kapasitasPenumpang;
     }
 
     @Override
-    public void tampilkanInfo() {
-        System.out.printf("[BUS]   ");
-        super.tampilkanInfo();
-        System.out.printf(" | Kapasitas: %d Penumpang%n", this.kapasitasPenumpang);
+    public String getJenisKendaraan() {
+        return "BUS";
     }
 
     @Override
-    public void layananServis() {
-        System.out.println("-> Layanan: Cek rem angin, kuras oli mesin diesel, dan inspeksi kelayakan jalan.");
+    public String getDetailKhusus() {
+        return "Kapasitas: " + this.kapasitasPenumpang + " Penumpang";
     }
 
     @Override
-    public void hitungEstimasiBiayaServis() {
-        System.out.println("   [Biaya] Estimasi Servis Bus: Rp 1.800.000");
+    public String getDeskripsiLayanan() {
+        return "Cek rem angin, kuras oli mesin diesel, dan inspeksi kelayakan jalan.";
     }
 
     @Override
-    public void prosesCuci() {
-        System.out.println("   [Cuci] Bus mendapatkan layanan cuci armada otomatis.");
+    public int hitungEstimasiBiayaServis() {
+        return isPrioritasExpress() ? 2_100_000 : 1_800_000;
+    }
+
+    @Override
+    public String prosesCuci() {
+        return "[Cuci] Bus mendapatkan layanan cuci armada otomatis.";
     }
 }

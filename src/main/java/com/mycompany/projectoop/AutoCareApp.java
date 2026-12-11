@@ -1,154 +1,206 @@
 package com.mycompany.projectoop;
 
-import java.util.InputMismatchException;
-import java.util.Scanner;
+import java.io.IOException;
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 
-public class AutoCareApp {
+/**
+ * =========================================================================
+ * [Pertemuan 13 & 14: JavaFX Application — Stage, Multi-Scene, & FXMLLoader]
+ * =========================================================================
+ * - Scene 1 (Login Petugas): Dibangun secara Java Programmatic (Pertemuan 13).
+ * - Scene 2 (Dashboard Utama): Dimuat dari DashboardView.fxml (Pertemuan 14).
+ */
+public class AutoCareApp extends Application {
+
+    private static final String USERNAME_VALID = "admin";
+    private static final String PASSWORD_VALID = "autocare123";
+
+    private Stage primaryStage;
+    private Bengkel bengkel;
+    private String statusMuatAwal;
+
+    @Override
+    public void start(Stage stage) {
+        this.primaryStage = stage;
+
+        // =====================================================================
+        // [Pertemuan 13: Integrasi GUI dengan Model & Data Projek Sebelumnya]
+        // =====================================================================
+        this.bengkel = new Bengkel("AutoCare Service Studio");
+        this.statusMuatAwal = this.bengkel.muatDataDariFile();
+
+        // =====================================================================
+        // [Pertemuan 13 & 14: Pengaturan Stage & WindowEvent (setOnCloseRequest)]
+        // =====================================================================
+        this.primaryStage.setMinWidth(420);
+        this.primaryStage.setMinHeight(320);
+        this.primaryStage.setOnCloseRequest(event -> {
+            boolean yakinKeluar = DialogHelper.tampilkanKonfirmasi(
+                    "Konfirmasi Keluar",
+                    "Simpan data dan tutup AutoCare?",
+                    "Seluruh data kendaraan dan pelanggan akan disimpan otomatis ke file.");
+            if (yakinKeluar) {
+                this.bengkel.simpanDataKeFile();
+            } else {
+                // [Pertemuan 14] Menggunakan event.consume() untuk membatalkan penutupan jendela
+                event.consume();
+            }
+        });
+
+        tampilkanSceneLogin();
+        this.primaryStage.show();
+    }
+
+    // =========================================================================
+    // [Pertemuan 13: Scene 1 — Halaman Login (VBox, GridPane, HBox, Controls, Event)]
+    // =========================================================================
+    public void tampilkanSceneLogin() {
+        Label lblJudul = new Label("AUTOCARE SERVICE STUDIO");
+        lblJudul.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #1f3c88;");
+
+        Label lblSubjudul = new Label("Login Petugas Bengkel (" + this.bengkel.getInfoFasilitas() + ")");
+        lblSubjudul.setStyle("-fx-font-size: 11px; -fx-text-fill: #555555;");
+
+        // --- [Pertemuan 13: Layout GridPane & Controls (Label, TextField, PasswordField)] ---
+        GridPane gridForm = new GridPane();
+        gridForm.setHgap(10);
+        gridForm.setVgap(10);
+        gridForm.setAlignment(Pos.CENTER);
+
+        TextField txtUsername = new TextField();
+        txtUsername.setPromptText("admin");
+        txtUsername.setPrefWidth(210);
+
+        PasswordField txtPassword = new PasswordField();
+        txtPassword.setPromptText("autocare123");
+        txtPassword.setPrefWidth(210);
+
+        gridForm.add(new Label("Username:"), 0, 0);
+        gridForm.add(txtUsername, 1, 0);
+        gridForm.add(new Label("Password:"), 0, 1);
+        gridForm.add(txtPassword, 1, 1);
+
+        Label lblPesanLogin = new Label("Gunakan admin / autocare123 (ESC untuk reset)");
+        lblPesanLogin.setStyle("-fx-font-size: 11px; -fx-text-fill: #666666;");
+
+        // --- [Pertemuan 13: Layout HBox & Button] ---
+        Button btnMasuk = new Button("Masuk");
+        String gayaNormal = "-fx-background-color: #1f3c88; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 18;";
+        String gayaHover = "-fx-background-color: #2f55b8; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 18;";
+        btnMasuk.setStyle(gayaNormal);
+
+        Button btnReset = new Button("Reset");
+        btnReset.setStyle("-fx-padding: 6 14;");
+
+        HBox boxTombol = new HBox(10, btnMasuk, btnReset);
+        boxTombol.setAlignment(Pos.CENTER);
+
+        // --- [Pertemuan 13: Event Dasar — ActionEvent, MouseEvent (Hover), KeyEvent (ESC)] ---
+        Runnable prosesLogin = () -> {
+            String user = txtUsername.getText().trim();
+            String pass = txtPassword.getText().trim();
+
+            if (user.isEmpty() || pass.isEmpty()) {
+                lblPesanLogin.setText("Username dan password tidak boleh kosong!");
+                lblPesanLogin.setStyle("-fx-text-fill: #c0392b; -fx-font-weight: bold;");
+                DialogHelper.tampilkanPeringatan(
+                        "Validasi Login", "Input Belum Lengkap",
+                        "Silakan isi username dan password terlebih dahulu.");
+                return;
+            }
+
+            if (USERNAME_VALID.equals(user) && PASSWORD_VALID.equals(pass)) {
+                tampilkanSceneDashboard(user);
+            } else {
+                lblPesanLogin.setText("Username atau password salah!");
+                lblPesanLogin.setStyle("-fx-text-fill: #c0392b; -fx-font-weight: bold;");
+                DialogHelper.tampilkanError(
+                        "Login Gagal", "Kredensial Tidak Cocok",
+                        "Periksa kembali username (admin) dan password (autocare123).");
+            }
+        };
+
+        // ActionEvent pada tombol Masuk & tekan Enter di PasswordField
+        btnMasuk.setOnAction(event -> prosesLogin.run());
+        txtPassword.setOnAction(event -> prosesLogin.run());
+
+        btnReset.setOnAction(event -> {
+            txtUsername.clear();
+            txtPassword.clear();
+            lblPesanLogin.setText("Form login dibersihkan.");
+            lblPesanLogin.setStyle("-fx-text-fill: #555555;");
+            txtUsername.requestFocus();
+        });
+
+        // MouseEvent: efek hover pada tombol Masuk
+        btnMasuk.setOnMouseEntered(event -> btnMasuk.setStyle(gayaHover));
+        btnMasuk.setOnMouseExited(event -> btnMasuk.setStyle(gayaNormal));
+
+        // --- [Pertemuan 13: Layout VBox sebagai root Scene Login] ---
+        VBox rootLogin = new VBox(14, lblJudul, lblSubjudul, gridForm, boxTombol, lblPesanLogin);
+        rootLogin.setAlignment(Pos.CENTER);
+        rootLogin.setPadding(new Insets(24));
+        rootLogin.setStyle("-fx-background-color: #f4f6fa;");
+
+        Scene sceneLogin = new Scene(rootLogin, 440, 320);
+
+        // KeyEvent: shortcut ESC untuk membersihkan form login
+        sceneLogin.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                btnReset.fire();
+            }
+        });
+
+        // Pengaturan properti Stage untuk Scene 1
+        this.primaryStage.setTitle("AutoCare Service Studio — Login Petugas");
+        this.primaryStage.setResizable(false);
+        this.primaryStage.setScene(sceneLogin);
+        this.primaryStage.centerOnScreen();
+    }
+
+    // =========================================================================
+    // [Pertemuan 13 & 14: Perpindahan ke Scene 2 — Dashboard Utama (FXMLLoader)]
+    // =========================================================================
+    private void tampilkanSceneDashboard(String namaPetugas) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/mycompany/projectoop/DashboardView.fxml"));
+            Parent rootDashboard = loader.load();
+
+            DashboardController controller = loader.getController();
+            controller.setKonteksAplikasi(this.bengkel, namaPetugas, this.statusMuatAwal, this::tampilkanSceneLogin);
+
+            Scene sceneDashboard = new Scene(rootDashboard, 960, 640);
+            this.primaryStage.setTitle("AutoCare Service Studio — Dashboard Utama (" + namaPetugas + ")");
+            this.primaryStage.setMinWidth(820);
+            this.primaryStage.setMinHeight(560);
+            this.primaryStage.setResizable(true);
+            this.primaryStage.setScene(sceneDashboard);
+            this.primaryStage.centerOnScreen();
+        } catch (IOException e) {
+            // [Pertemuan 14] Error handling pemuatan FXML agar aplikasi tidak crash
+            DialogHelper.tampilkanError(
+                    "Gagal Memuat Tampilan",
+                    "File DashboardView.fxml tidak dapat dimuat.",
+                    "Detail error: " + e.getMessage());
+        }
+    }
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        
-        Bengkel autoCareStudio = new Bengkel("AutoCare Service Studio");
-        autoCareStudio.bukaBengkel();
-
-        autoCareStudio.muatDataDariFile();
-
-        boolean isRunning = true;
-
-        System.out.println("==============================================");
-        System.out.println("   SELAMAT DATANG DI AUTOCARE SERVICE SYSTEM  ");
-        System.out.println("==============================================");
-
-        while (isRunning) {
-            System.out.println("\nMenu Utama:");
-            System.out.println("1. Tambah Kendaraan");
-            System.out.println("2. Lihat Daftar Kendaraan");
-            System.out.println("3. Cari Kendaraan");
-            System.out.println("4. Kelola Pelanggan");
-            System.out.println("5. Peminjaman / Servis (Demo Association)");
-            System.out.println("6. Baca File Log Servis (Demo File I/O Teks)");
-            System.out.println("7. Simpan & Keluar");
-            System.out.print("Pilih Menu: 1-7: ");
-
-            try {
-                int pilihan = scanner.nextInt();
-                scanner.nextLine();
-
-                switch (pilihan) {
-                    case 1 -> {
-                        System.out.println("\n-- Pilih Jenis Kendaraan --");
-                        System.out.println("1. Mobil | 2. Motor | 3. Bus");
-                        System.out.print("Pilihan (1/2/3): ");
-                        int jenis = scanner.nextInt();
-                        scanner.nextLine();
-
-                        System.out.print("Masukkan Plat Nomor : ");
-                        String plat = scanner.nextLine();
-                        System.out.print("Masukkan Nama Pemilik: ");
-                        String pemilik = scanner.nextLine();
-                        System.out.print("Masukkan Tahun      : ");
-                        int tahun = scanner.nextInt();
-                        scanner.nextLine();
-
-                        if (jenis == 1) {
-                            System.out.print("Masukkan Jml Pintu: ");
-                            autoCareStudio.tambahKendaraan(new Mobil(plat, pemilik, tahun, scanner.nextInt()));
-                        } else if (jenis == 2) {
-                            System.out.print("Masukkan Transmisi: ");
-                            autoCareStudio.tambahKendaraan(new Motor(plat, pemilik, tahun, scanner.nextLine()));
-                        } else if (jenis == 3) {
-                            System.out.print("Masukkan Kapasitas: ");
-                            autoCareStudio.tambahKendaraan(new Bus(plat, pemilik, tahun, scanner.nextInt()));
-                        }
-                    }
-
-                    case 2 -> {
-                        System.out.println("\n--- Daftar Kendaraan di Bengkel ---");
-                        autoCareStudio.lihatSemuaKendaraan();
-                    }
-
-                    case 3 -> {
-                        System.out.println("\n-- Fitur Cari Kendaraan --");
-                        System.out.print("Masukkan Plat Nomor: ");
-                        String kataKunci = scanner.nextLine();
-
-                        try {
-                            autoCareStudio.cariKendaraan(kataKunci);
-                        } catch (KendaraanTidakDitemukanException e) {
-                            System.out.println("Peringatan: " + e.getMessage());
-                        }
-                    }
-
-                    case 4 -> {
-                        System.out.println("\n-- Kelola Pelanggan --");
-                        System.out.println("1. Tambah Pelanggan");
-                        System.out.println("2. Cari Pelanggan");
-                        System.out.println("3. Lihat Semua");
-                        System.out.print("Pilih: ");
-                        int menuP = scanner.nextInt();
-                        scanner.nextLine();
-
-                        if (menuP == 1) {
-                            System.out.print("Masukkan No KTP/ID: ");
-                            String id = scanner.nextLine();
-                            System.out.print("Masukkan Nama     : ");
-                            String nama = scanner.nextLine();
-                            autoCareStudio.tambahPelanggan(new Pelanggan(id, nama));
-                        } else if (menuP == 2) {
-                            System.out.print("No KTP/ID yg dicari: ");
-                            autoCareStudio.cariPelanggan(scanner.nextLine());
-                        } else if (menuP == 3) {
-                            autoCareStudio.lihatSemuaPelanggan();
-                        }
-                    }
-
-                    case 5 -> {
-                        System.out.println("\n-- Sistem Servis (Asosiasi) --");
-                        System.out.print("Masukkan No KTP/ID Pelanggan: ");
-                        String inputId = scanner.nextLine();
-
-                        Pelanggan pelanggan = autoCareStudio.getPelanggan(inputId);
-
-                        if (pelanggan == null) {
-                            System.out.println("Gagal: Pelanggan belum terdaftar!");
-                        } else if (autoCareStudio.getJumlahKendaraan() == 0) {
-                            System.out.println("Gagal: Belum ada kendaraan yang bisa diservis.");
-                        } else {
-                            autoCareStudio.lihatSemuaKendaraan();
-                            System.out.print("Pilih Nomor Kendaraan yg ingin diservis: ");
-                            int noKendaraan = scanner.nextInt() - 1;
-                            scanner.nextLine();
-
-                            if (noKendaraan >= 0 && noKendaraan < autoCareStudio.getJumlahKendaraan()) {
-                                Kendaraan itemServis = autoCareStudio.getKendaraan(noKendaraan);
-                                TransaksiServis.prosesTransaksi(pelanggan, itemServis);
-                            } else {
-                                System.out.println("Nomor kendaraan tidak valid!");
-                            }
-                        }
-                    }
-
-                    case 6 -> {
-                        autoCareStudio.bacaLogServis();
-                    }
-
-                    case 7 -> {
-                        System.out.println("Menyimpan sesi ke database internal...");
-                        autoCareStudio.simpanDataKeFile();
-                        System.out.println("Terima kasih telah menggunakan AutoCare Service System!");
-                        isRunning = false;
-                    }
-
-                    default -> System.out.println("Pilihan tidak valid.");
-                }
-
-            } catch (InputMismatchException e) {
-                System.out.println("\n[FATAL ERROR] Input tidak valid! Masukkan angka.");
-                scanner.nextLine();
-            } catch (Exception e) {
-                System.out.println("\n[ERROR SISTEM] " + e.getMessage());
-            }
-        }
-        scanner.close();
+        launch(args);
     }
 }
