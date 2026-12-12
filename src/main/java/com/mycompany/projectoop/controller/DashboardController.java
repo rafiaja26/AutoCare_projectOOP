@@ -1,5 +1,14 @@
-package com.mycompany.projectoop;
+package com.mycompany.projectoop.controller;
 
+import com.mycompany.projectoop.model.Bengkel;
+import com.mycompany.projectoop.model.Bus;
+import com.mycompany.projectoop.model.Kendaraan;
+import com.mycompany.projectoop.model.KendaraanTidakDitemukanException;
+import com.mycompany.projectoop.model.Mobil;
+import com.mycompany.projectoop.model.Motor;
+import com.mycompany.projectoop.model.Pelanggan;
+import com.mycompany.projectoop.model.TransaksiServis;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -21,23 +30,25 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 
 /**
- * =========================================================================
- * [Pertemuan 14: Controller FXML — @FXML, initialize(), Event, Validasi, Error]
- * =========================================================================
- * Menghubungkan DashboardView.fxml dengan model Bengkel, Pelanggan, Kendaraan,
- * TransaksiServis, serta utilitas DialogHelper.
+ * [Pertemuan 14: Controller FXML — @FXML, initialize(), Event Handling, Validasi Input, Error Handling, Alert/Dialog]
+ * [Pertemuan 15: Separation of Concerns, MVC — Lapisan Controller, Refactoring, Dokumentasi Javadoc]
+ * Menghubungkan {@code DashboardView.fxml} (View) dengan {@link Bengkel} (Model).
+ *
+ * @author AutoCare Team
+ * @version 2.0
  */
 public class DashboardController {
 
-    // Pola Regex untuk validasi format plat nomor Indonesia & email pelanggan
+    // [Pertemuan 14: Validasi Regex] [Pertemuan 15: Introduce Constant]
     private static final String REGEX_PLAT = "^[A-Z]{1,2}\\s?[0-9]{1,4}\\s?[A-Z]{1,3}$";
     private static final String REGEX_EMAIL = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+    private static final List<String> OPSI_STATUS_SERVIS = Arrays.asList("Menunggu", "Dikerjakan", "Selesai");
 
+    // [Pertemuan 15: Dependency Injection — referensi Model disuntikkan dari AutoCareApp]
     private Bengkel bengkel;
     private Runnable aksiLogout;
-    private List<Kendaraan> kendaraanTertampil;
 
-    // --- [Pertemuan 14: Deklarasi @FXML untuk Komponen Form & Navigasi] ---
+    // --- [Pertemuan 14: Injeksi Komponen View via anotasi @FXML] ---
     @FXML private Label lblHeaderInfo;
     @FXML private Label lblStatusBar;
     @FXML private Label lblTotalStatistik;
@@ -59,7 +70,8 @@ public class DashboardController {
     @FXML private Label lblValidasiKendaraan;
     @FXML private Button btnResetKendaraan;
     @FXML private TextField txtCariKendaraan;
-    @FXML private ListView<String> lvKendaraan;
+    // [Pertemuan 15: Refactoring — ListView langsung menyimpan objek domain Kendaraan]
+    @FXML private ListView<Kendaraan> lvKendaraan;
 
     // Tab 2: Pelanggan
     @FXML private TextField txtIdKtp;
@@ -67,16 +79,18 @@ public class DashboardController {
     @FXML private TextField txtEmailPelanggan;
     @FXML private Label lblValidasiPelanggan;
     @FXML private Button btnResetPelanggan;
-    @FXML private ListView<String> lvPelanggan;
+    @FXML private TextField txtCariPelanggan;
+    @FXML private ListView<Pelanggan> lvPelanggan;
 
     // Tab 3: Transaksi & Log
-    @FXML private ComboBox<String> cbPilihPelanggan;
-    @FXML private ComboBox<String> cbPilihKendaraan;
+    @FXML private ComboBox<Pelanggan> cbPilihPelanggan;
+    @FXML private ComboBox<Kendaraan> cbPilihKendaraan;
     @FXML private TextArea taLogServis;
 
-    // =========================================================================
-    // [Pertemuan 14: Method initialize() — Dipanggil Otomatis oleh FXMLLoader]
-    // =========================================================================
+    /**
+     * [Pertemuan 14: Method initialize() — dipanggil otomatis oleh FXMLLoader]
+     * Mengisi opsi awal ComboBox kategori servis dan tanggal masuk default.
+     */
     @FXML
     public void initialize() {
         cbKategoriServis.getItems().addAll(
@@ -89,6 +103,15 @@ public class DashboardController {
         dpTanggalMasuk.setValue(LocalDate.now());
     }
 
+    /**
+     * [Pertemuan 15: Implementasi MVC — Dependency Injection Model ke Controller]
+     * Menerima konteks aplikasi dari {@code AutoCareApp} lalu menyinkronkan tampilan awal.
+     *
+     * @param bengkel     instance model {@link Bengkel} yang dibagi antar-scene
+     * @param namaPetugas nama petugas yang sedang login
+     * @param statusAwal  pesan status hasil pemuatan data awal
+     * @param aksiLogout  callback untuk kembali ke Scene Login
+     */
     public void setKonteksAplikasi(
             Bengkel bengkel, String namaPetugas, String statusAwal, Runnable aksiLogout) {
         this.bengkel = bengkel;
@@ -100,11 +123,11 @@ public class DashboardController {
         segarkanSemuaTampilan();
     }
 
-    // =========================================================================
-    // [Pertemuan 14: Event Handling dengan Parameter Event (event.getSource())]
-    // =========================================================================
+    // --- [Pertemuan 14: Event Handling dengan event.getSource()] ---
+
     @FXML
     private void handleUbahJenisKendaraan(ActionEvent event) {
+        // [Pertemuan 2: control flow if-else if]
         Object sumber = event.getSource();
         if (sumber == rbMobil) {
             lblAtributKhusus.setText("Jumlah Pintu:");
@@ -130,9 +153,8 @@ public class DashboardController {
         }
     }
 
-    // =========================================================================
-    // [Pertemuan 14: Validasi Input Berlapis & Error Handling (try-catch-finally)]
-    // =========================================================================
+    // --- [Pertemuan 14: Validasi Input Berlapis & Error Handling try-catch-finally] ---
+
     @FXML
     private void handleTambahKendaraan() {
         String plat = txtPlatNomor.getText().trim().toUpperCase();
@@ -144,7 +166,6 @@ public class DashboardController {
         String keluhan = taCatatanKeluhan.getText().trim();
         boolean express = chkPrioritasExpress.isSelected();
 
-        // Validasi 1: Cek kolom wajib tidak kosong (.trim().isEmpty())
         if (plat.isEmpty() || pemilik.isEmpty() || teksTahun.isEmpty() || atributKhusus.isEmpty()) {
             tampilkanPesanValidasi(lblValidasiKendaraan, "Semua kolom wajib diisi!", true);
             DialogHelper.tampilkanPeringatan(
@@ -153,7 +174,6 @@ public class DashboardController {
             return;
         }
 
-        // Validasi 2: Cek format plat nomor menggunakan Regex
         if (!plat.matches(REGEX_PLAT)) {
             tampilkanPesanValidasi(lblValidasiKendaraan, "Format plat tidak valid (contoh: B 1234 ABC).", true);
             DialogHelper.tampilkanPeringatan(
@@ -162,7 +182,6 @@ public class DashboardController {
             return;
         }
 
-        // Validasi 3: Cek duplikasi plat nomor
         if (bengkel.isPlatSudahTerdaftar(plat)) {
             tampilkanPesanValidasi(lblValidasiKendaraan, "Plat " + plat + " sudah terdaftar!", true);
             DialogHelper.tampilkanPeringatan(
@@ -171,19 +190,18 @@ public class DashboardController {
             return;
         }
 
-        // Validasi 4 & Error Handling: Konversi angka & rentang nilai (try-catch-finally)
+        // [Pertemuan 9 & 14: try-catch-finally untuk NumberFormatException & IllegalArgumentException]
         try {
             int tahun = Integer.parseInt(teksTahun);
             Kendaraan kendaraanBaru;
 
+            // [Pertemuan 3 & 6: Object Instantiation & Runtime Polymorphism (referensi superclass Kendaraan)]
             if (rbMobil.isSelected()) {
-                int pintu = Integer.parseInt(atributKhusus);
-                kendaraanBaru = new Mobil(plat, pemilik, tahun, pintu);
+                kendaraanBaru = new Mobil(plat, pemilik, tahun, Integer.parseInt(atributKhusus));
             } else if (rbMotor.isSelected()) {
                 kendaraanBaru = new Motor(plat, pemilik, tahun, atributKhusus);
             } else {
-                int kapasitas = Integer.parseInt(atributKhusus);
-                kendaraanBaru = new Bus(plat, pemilik, tahun, kapasitas);
+                kendaraanBaru = new Bus(plat, pemilik, tahun, Integer.parseInt(atributKhusus));
             }
 
             kendaraanBaru.setKategoriServis(kategori);
@@ -213,9 +231,8 @@ public class DashboardController {
         }
     }
 
-    // =========================================================================
-    // [Pertemuan 13 & 14: KeyEvent (Live Search & KeyCode.ESCAPE) + MouseEvent]
-    // =========================================================================
+    // --- [Pertemuan 13 & 14: KeyEvent (Live Search & ESC) + MouseEvent (Double Click)] ---
+
     @FXML
     private void handleLiveSearch(KeyEvent event) {
         segarkanDaftarKendaraan(txtCariKendaraan.getText());
@@ -233,9 +250,8 @@ public class DashboardController {
     @FXML
     private void handleKlikDaftarKendaraan(MouseEvent event) {
         if (event.getClickCount() == 2) {
-            int idx = lvKendaraan.getSelectionModel().getSelectedIndex();
-            if (idx >= 0 && kendaraanTertampil != null && idx < kendaraanTertampil.size()) {
-                Kendaraan terpilih = kendaraanTertampil.get(idx);
+            Kendaraan terpilih = getKendaraanTerpilih();
+            if (terpilih != null) {
                 DialogHelper.tampilkanInfo(
                         "Detail Kendaraan",
                         terpilih.getJenisKendaraan() + " — " + terpilih.getPlatNomor(),
@@ -244,9 +260,8 @@ public class DashboardController {
         }
     }
 
-    // =========================================================================
-    // [Pertemuan 14: TextInputDialog, ChoiceDialog, & Custom Exception Handling]
-    // =========================================================================
+    // --- [Pertemuan 14: TextInputDialog, ChoiceDialog, & Custom Exception Handling] ---
+
     @FXML
     private void handleCariCepatDialog() {
         Optional<String> inputPlat = DialogHelper.tampilkanInputTeks(
@@ -258,6 +273,7 @@ public class DashboardController {
             return;
         }
 
+        // [Pertemuan 9: Menangkap Custom Exception KendaraanTidakDitemukanException]
         try {
             Kendaraan ditemukan = bengkel.cariKendaraan(inputPlat.get());
             DialogHelper.tampilkanInfo(
@@ -274,22 +290,20 @@ public class DashboardController {
 
     @FXML
     private void handleUbahStatus() {
-        int idx = lvKendaraan.getSelectionModel().getSelectedIndex();
-        if (idx < 0 || kendaraanTertampil == null || idx >= kendaraanTertampil.size()) {
+        Kendaraan terpilih = getKendaraanTerpilih();
+        if (terpilih == null) {
             DialogHelper.tampilkanPeringatan(
                     "Pilih Data", "Belum Ada Kendaraan Dipilih",
                     "Silakan pilih kendaraan pada daftar terlebih dahulu.");
             return;
         }
 
-        Kendaraan terpilih = kendaraanTertampil.get(idx);
-        List<String> opsiStatus = Arrays.asList("Menunggu", "Dikerjakan", "Selesai");
         Optional<String> pilihan = DialogHelper.tampilkanPilihan(
                 "Ubah Status Servis",
                 "Kendaraan: " + terpilih.getPlatNomor(),
                 "Pilih status baru:",
                 terpilih.getStatusServis(),
-                opsiStatus);
+                OPSI_STATUS_SERVIS);
 
         pilihan.ifPresent(statusBaru -> {
             terpilih.setStatusServis(statusBaru);
@@ -300,15 +314,14 @@ public class DashboardController {
 
     @FXML
     private void handleHapusKendaraan() {
-        int idx = lvKendaraan.getSelectionModel().getSelectedIndex();
-        if (idx < 0 || kendaraanTertampil == null || idx >= kendaraanTertampil.size()) {
+        Kendaraan terpilih = getKendaraanTerpilih();
+        if (terpilih == null) {
             DialogHelper.tampilkanPeringatan(
                     "Pilih Data", "Belum Ada Kendaraan Dipilih",
                     "Pilih kendaraan yang ingin dihapus terlebih dahulu.");
             return;
         }
 
-        Kendaraan terpilih = kendaraanTertampil.get(idx);
         boolean konfirmasi = DialogHelper.tampilkanKonfirmasi(
                 "Konfirmasi Hapus",
                 "Hapus kendaraan " + terpilih.getPlatNomor() + "?",
@@ -323,9 +336,8 @@ public class DashboardController {
         }
     }
 
-    // =========================================================================
-    // [Pertemuan 14: Tab 2 Pelanggan — Validasi Regex Email & Cek Duplikasi]
-    // =========================================================================
+    // --- [Pertemuan 9 & 14: Tab 2 Pelanggan — HashMap (.put, .containsKey, .get) & Validasi Regex] ---
+
     @FXML
     private void handleTambahPelanggan() {
         String id = txtIdKtp.getText().trim();
@@ -364,15 +376,43 @@ public class DashboardController {
         DialogHelper.tampilkanInfo("Sukses", "Pelanggan Ditambahkan", pelangganBaru.getInfoTeks());
     }
 
-    // =========================================================================
-    // [Pertemuan 10, 11, 14: Tab 3 Transaksi Servis & Log File Teks]
-    // =========================================================================
+    /**
+     * [Pertemuan 9: Pencarian HashMap berdasarkan KEY menggunakan .containsKey() & .get()]
+     */
+    @FXML
+    private void handleCariPelanggan() {
+        String idCari = txtCariPelanggan.getText().trim();
+        if (idCari.isEmpty()) {
+            DialogHelper.tampilkanPeringatan(
+                    "Cari Pelanggan", "ID KTP Kosong",
+                    "Masukkan No KTP/ID pelanggan yang ingin dicari.");
+            return;
+        }
+
+        if (bengkel.isPelangganSudahTerdaftar(idCari)) {
+            Pelanggan ditemukan = bengkel.getPelanggan(idCari);
+            DialogHelper.tampilkanInfo(
+                    "Pelanggan Ditemukan",
+                    "ID KTP: " + ditemukan.getIdKtp(),
+                    ditemukan.getInfoTeks());
+            setStatusBar("Pelanggan dengan ID " + idCari + " ditemukan.");
+        } else {
+            DialogHelper.tampilkanPeringatan(
+                    "Data Tidak Ditemukan",
+                    "Pelanggan Belum Terdaftar",
+                    "Tidak ada pelanggan dengan No KTP/ID '" + idCari + "'.");
+            setStatusBar("Pelanggan dengan ID " + idCari + " tidak ditemukan.");
+        }
+    }
+
+    // --- [Pertemuan 9, 10, 11, 14: Tab 3 Transaksi Servis (Association) & Log File Teks] ---
+
     @FXML
     private void handleProsesServis() {
-        int idxPelanggan = cbPilihPelanggan.getSelectionModel().getSelectedIndex();
-        int idxKendaraan = cbPilihKendaraan.getSelectionModel().getSelectedIndex();
+        Pelanggan pilihanPelanggan = cbPilihPelanggan.getValue();
+        Kendaraan pilihanKendaraan = cbPilihKendaraan.getValue();
 
-        if (idxPelanggan < 0 || idxKendaraan < 0) {
+        if (pilihanPelanggan == null || pilihanKendaraan == null) {
             DialogHelper.tampilkanPeringatan(
                     "Data Belum Dipilih", "Pilih Pelanggan dan Kendaraan",
                     "Silakan pilih pelanggan serta kendaraan yang akan diservis.");
@@ -380,13 +420,13 @@ public class DashboardController {
         }
 
         try {
-            Pelanggan pelanggan = bengkel.getDaftarPelanggan().get(idxPelanggan);
-            Kendaraan kendaraan = bengkel.getKendaraan(idxKendaraan);
-            String struk = TransaksiServis.prosesTransaksi(pelanggan, kendaraan);
+            // [Pertemuan 9: Lookup pelanggan dari HashMap menggunakan key idKtp (.get)]
+            Pelanggan pelanggan = bengkel.getPelanggan(pilihanPelanggan.getIdKtp());
+            String struk = TransaksiServis.prosesTransaksi(pelanggan, pilihanKendaraan);
 
             segarkanSemuaTampilan();
             DialogHelper.tampilkanInfo("Transaksi Berhasil", "Struk Servis AutoCare", struk);
-        } catch (NullPointerException | IndexOutOfBoundsException e) {
+        } catch (IllegalArgumentException e) {
             DialogHelper.tampilkanError(
                     "Error Transaksi", "Gagal Memproses Servis",
                     "Data pilihan tidak valid: " + e.getMessage());
@@ -401,22 +441,35 @@ public class DashboardController {
         setStatusBar("Log servis dimuat ulang dari " + TransaksiServis.FILE_LOG + ".");
     }
 
-    // =========================================================================
-    // [Pertemuan 11 & 13: Simpan/Muat Serialisasi & Logout ke Scene 1]
-    // =========================================================================
+    // --- [Pertemuan 11 & 14: Simpan/Muat Serialisasi dengan Alert ERROR saat Gagal I/O] ---
+
     @FXML
     private void handleSimpanData() {
-        String hasil = bengkel.simpanDataKeFile();
-        setStatusBar(hasil);
-        DialogHelper.tampilkanInfo("Simpan Data", "Status Penyimpanan", hasil);
+        try {
+            String hasil = bengkel.simpanDataKeFile();
+            setStatusBar(hasil);
+            DialogHelper.tampilkanInfo("Simpan Data", "Status Penyimpanan", hasil);
+        } catch (IOException e) {
+            setStatusBar("Gagal menyimpan data: " + e.getMessage());
+            DialogHelper.tampilkanError(
+                    "Error File I/O", "Gagal Menyimpan Data",
+                    "Terjadi kesalahan saat menyimpan ke file: " + e.getMessage());
+        }
     }
 
     @FXML
     private void handleMuatData() {
-        String hasil = bengkel.muatDataDariFile();
-        segarkanSemuaTampilan();
-        setStatusBar(hasil);
-        DialogHelper.tampilkanInfo("Muat Data", "Status Pemuatan", hasil);
+        try {
+            String hasil = bengkel.muatDataDariFile();
+            segarkanSemuaTampilan();
+            setStatusBar(hasil);
+            DialogHelper.tampilkanInfo("Muat Data", "Status Pemuatan", hasil);
+        } catch (IOException | ClassNotFoundException e) {
+            setStatusBar("Gagal memuat data: " + e.getMessage());
+            DialogHelper.tampilkanError(
+                    "Error File I/O", "Gagal Memuat Data",
+                    "Terjadi kesalahan saat membaca file data: " + e.getMessage());
+        }
     }
 
     @FXML
@@ -426,17 +479,27 @@ public class DashboardController {
                 "Kembali ke halaman login?",
                 "Data akan disimpan otomatis sebelum kembali ke Scene Login.");
         if (yakin && aksiLogout != null) {
-            bengkel.simpanDataKeFile();
+            try {
+                bengkel.simpanDataKeFile();
+            } catch (IOException e) {
+                DialogHelper.tampilkanError(
+                        "Error File I/O", "Gagal Menyimpan Sebelum Logout", e.getMessage());
+            }
             aksiLogout.run();
         }
     }
 
-    // --- Helper Internal Pembaruan Tampilan ---
+    // --- [Pertemuan 15: Refactoring — Extract Method untuk helper internal Controller] ---
+
+    private Kendaraan getKendaraanTerpilih() {
+        return lvKendaraan.getSelectionModel().getSelectedItem();
+    }
 
     private void segarkanSemuaTampilan() {
         segarkanDaftarKendaraan(txtCariKendaraan.getText());
-        segarkanDaftarPelanggan();
-        segarkanComboTransaksi();
+        lvPelanggan.getItems().setAll(bengkel.getDaftarPelanggan());
+        cbPilihPelanggan.getItems().setAll(bengkel.getDaftarPelanggan());
+        cbPilihKendaraan.getItems().setAll(bengkel.getDaftarKendaraan());
         taLogServis.setText(bengkel.bacaLogServis());
         lblTotalStatistik.setText(
                 "Kendaraan: " + bengkel.getJumlahKendaraan()
@@ -445,30 +508,7 @@ public class DashboardController {
     }
 
     private void segarkanDaftarKendaraan(String kataKunci) {
-        lvKendaraan.getItems().clear();
-        kendaraanTertampil = bengkel.cariKendaraan(kataKunci, true);
-        for (Kendaraan k : kendaraanTertampil) {
-            lvKendaraan.getItems().add(k.getInfoTeks());
-        }
-    }
-
-    private void segarkanDaftarPelanggan() {
-        lvPelanggan.getItems().clear();
-        for (Pelanggan p : bengkel.getDaftarPelanggan()) {
-            lvPelanggan.getItems().add(p.getInfoTeks());
-        }
-    }
-
-    private void segarkanComboTransaksi() {
-        cbPilihPelanggan.getItems().clear();
-        for (Pelanggan p : bengkel.getDaftarPelanggan()) {
-            cbPilihPelanggan.getItems().add(p.getIdKtp() + " - " + p.getNama());
-        }
-
-        cbPilihKendaraan.getItems().clear();
-        for (Kendaraan k : bengkel.getDaftarKendaraan()) {
-            cbPilihKendaraan.getItems().add(k.getPlatNomor() + " (" + k.getJenisKendaraan() + " - " + k.getPemilik() + ")");
-        }
+        lvKendaraan.getItems().setAll(bengkel.cariKendaraan(kataKunci, true));
     }
 
     private void bersihkanFormKendaraan() {

@@ -1,5 +1,8 @@
 package com.mycompany.projectoop;
 
+import com.mycompany.projectoop.controller.DashboardController;
+import com.mycompany.projectoop.controller.DialogHelper;
+import com.mycompany.projectoop.model.Bengkel;
 import java.io.IOException;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -18,45 +21,62 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * =========================================================================
- * [Pertemuan 13 & 14: JavaFX Application — Stage, Multi-Scene, & FXMLLoader]
- * =========================================================================
- * - Scene 1 (Login Petugas): Dibangun secara Java Programmatic (Pertemuan 13).
- * - Scene 2 (Dashboard Utama): Dimuat dari DashboardView.fxml (Pertemuan 14).
+ * [Pertemuan 13: Pengenalan JavaFX — Stage, Scene, Layout, Controls, dan Event Dasar]
+ * [Pertemuan 14: FXMLLoader, WindowEvent (setOnCloseRequest), Alert/Dialog]
+ * [Pertemuan 15: Implementasi MVC pada JavaFX — Bootstrapper & Dependency Injection Wiring, Dokumentasi Javadoc]
+ * Titik masuk utama JavaFX yang menghubungkan Model ({@link Bengkel}), View ({@code DashboardView.fxml}),
+ * dan Controller ({@link DashboardController}).
+ *
+ * @author AutoCare Team
+ * @version 2.0
  */
 public class AutoCareApp extends Application {
 
+    // [Pertemuan 15: Introduce Constant untuk kredensial login]
     private static final String USERNAME_VALID = "admin";
     private static final String PASSWORD_VALID = "autocare123";
+    private static final String PATH_DASHBOARD_FXML = "/com/mycompany/projectoop/view/DashboardView.fxml";
 
     private Stage primaryStage;
     private Bengkel bengkel;
     private String statusMuatAwal;
 
+    /**
+     * [Pertemuan 13: Siklus hidup JavaFX Application.start(Stage)]
+     * [Pertemuan 15: Tahap bootstrapping MVC — inisialisasi Model & pemuatan file persisten]
+     *
+     * @param stage jendela utama JavaFX
+     */
     @Override
     public void start(Stage stage) {
         this.primaryStage = stage;
 
-        // =====================================================================
-        // [Pertemuan 13: Integrasi GUI dengan Model & Data Projek Sebelumnya]
-        // =====================================================================
+        // [Pertemuan 11 & 15: Inisialisasi Model Bengkel dan Deserialization data persisten]
         this.bengkel = new Bengkel("AutoCare Service Studio");
-        this.statusMuatAwal = this.bengkel.muatDataDariFile();
+        try {
+            this.statusMuatAwal = this.bengkel.muatDataDariFile();
+        } catch (IOException | ClassNotFoundException e) {
+            this.statusMuatAwal = "Peringatan: gagal memuat file data (" + e.getMessage() + ").";
+            DialogHelper.tampilkanError(
+                    "Error Pemuatan Data",
+                    "Gagal Membaca File Data Awal",
+                    e.getMessage());
+        }
 
-        // =====================================================================
-        // [Pertemuan 13 & 14: Pengaturan Stage & WindowEvent (setOnCloseRequest)]
-        // =====================================================================
-        this.primaryStage.setMinWidth(420);
-        this.primaryStage.setMinHeight(320);
+        // [Pertemuan 13 & 14: Pengaturan Stage & WindowEvent setOnCloseRequest + event.consume()]
         this.primaryStage.setOnCloseRequest(event -> {
             boolean yakinKeluar = DialogHelper.tampilkanKonfirmasi(
                     "Konfirmasi Keluar",
                     "Simpan data dan tutup AutoCare?",
                     "Seluruh data kendaraan dan pelanggan akan disimpan otomatis ke file.");
             if (yakinKeluar) {
-                this.bengkel.simpanDataKeFile();
+                try {
+                    this.bengkel.simpanDataKeFile();
+                } catch (IOException e) {
+                    DialogHelper.tampilkanError(
+                            "Error File I/O", "Gagal Menyimpan Data Saat Keluar", e.getMessage());
+                }
             } else {
-                // [Pertemuan 14] Menggunakan event.consume() untuk membatalkan penutupan jendela
                 event.consume();
             }
         });
@@ -65,9 +85,10 @@ public class AutoCareApp extends Application {
         this.primaryStage.show();
     }
 
-    // =========================================================================
-    // [Pertemuan 13: Scene 1 — Halaman Login (VBox, GridPane, HBox, Controls, Event)]
-    // =========================================================================
+    /**
+     * [Pertemuan 13: Scene 1 — Halaman Login Programmatic (VBox, GridPane, HBox, Controls, Event Dasar)]
+     * Menampilkan halaman login petugas sekaligus mereset ukuran minimum jendela Stage.
+     */
     public void tampilkanSceneLogin() {
         Label lblJudul = new Label("AUTOCARE SERVICE STUDIO");
         lblJudul.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #1f3c88;");
@@ -75,7 +96,7 @@ public class AutoCareApp extends Application {
         Label lblSubjudul = new Label("Login Petugas Bengkel (" + this.bengkel.getInfoFasilitas() + ")");
         lblSubjudul.setStyle("-fx-font-size: 11px; -fx-text-fill: #555555;");
 
-        // --- [Pertemuan 13: Layout GridPane & Controls (Label, TextField, PasswordField)] ---
+        // [Pertemuan 13: Layout GridPane & Controls Label, TextField, PasswordField]
         GridPane gridForm = new GridPane();
         gridForm.setHgap(10);
         gridForm.setVgap(10);
@@ -97,7 +118,7 @@ public class AutoCareApp extends Application {
         Label lblPesanLogin = new Label("Gunakan admin / autocare123 (ESC untuk reset)");
         lblPesanLogin.setStyle("-fx-font-size: 11px; -fx-text-fill: #666666;");
 
-        // --- [Pertemuan 13: Layout HBox & Button] ---
+        // [Pertemuan 13: Layout HBox & Button]
         Button btnMasuk = new Button("Masuk");
         String gayaNormal = "-fx-background-color: #1f3c88; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 18;";
         String gayaHover = "-fx-background-color: #2f55b8; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 18;";
@@ -109,7 +130,7 @@ public class AutoCareApp extends Application {
         HBox boxTombol = new HBox(10, btnMasuk, btnReset);
         boxTombol.setAlignment(Pos.CENTER);
 
-        // --- [Pertemuan 13: Event Dasar — ActionEvent, MouseEvent (Hover), KeyEvent (ESC)] ---
+        // [Pertemuan 13 & 14: Event Dasar (ActionEvent, MouseEvent, KeyEvent) & Validasi Login]
         Runnable prosesLogin = () -> {
             String user = txtUsername.getText().trim();
             String pass = txtPassword.getText().trim();
@@ -134,7 +155,6 @@ public class AutoCareApp extends Application {
             }
         };
 
-        // ActionEvent pada tombol Masuk & tekan Enter di PasswordField
         btnMasuk.setOnAction(event -> prosesLogin.run());
         txtPassword.setOnAction(event -> prosesLogin.run());
 
@@ -146,11 +166,10 @@ public class AutoCareApp extends Application {
             txtUsername.requestFocus();
         });
 
-        // MouseEvent: efek hover pada tombol Masuk
+        // [Pertemuan 13: MouseEvent hover pada tombol Masuk]
         btnMasuk.setOnMouseEntered(event -> btnMasuk.setStyle(gayaHover));
         btnMasuk.setOnMouseExited(event -> btnMasuk.setStyle(gayaNormal));
 
-        // --- [Pertemuan 13: Layout VBox sebagai root Scene Login] ---
         VBox rootLogin = new VBox(14, lblJudul, lblSubjudul, gridForm, boxTombol, lblPesanLogin);
         rootLogin.setAlignment(Pos.CENTER);
         rootLogin.setPadding(new Insets(24));
@@ -158,29 +177,32 @@ public class AutoCareApp extends Application {
 
         Scene sceneLogin = new Scene(rootLogin, 440, 320);
 
-        // KeyEvent: shortcut ESC untuk membersihkan form login
+        // [Pertemuan 13: KeyEvent shortcut ESC untuk reset form login]
         sceneLogin.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ESCAPE) {
                 btnReset.fire();
             }
         });
 
-        // Pengaturan properti Stage untuk Scene 1
+        // [Pertemuan 13: Pengaturan & reset properti Stage agar ukuran jendela proporsional setelah logout]
         this.primaryStage.setTitle("AutoCare Service Studio — Login Petugas");
+        this.primaryStage.setMinWidth(420);
+        this.primaryStage.setMinHeight(320);
         this.primaryStage.setResizable(false);
         this.primaryStage.setScene(sceneLogin);
+        this.primaryStage.sizeToScene();
         this.primaryStage.centerOnScreen();
     }
 
-    // =========================================================================
-    // [Pertemuan 13 & 14: Perpindahan ke Scene 2 — Dashboard Utama (FXMLLoader)]
-    // =========================================================================
+    /**
+     * [Pertemuan 14 & 15: Memuat View FXML dengan FXMLLoader & menyuntikkan Model ke Controller (Wiring MVC)]
+     */
     private void tampilkanSceneDashboard(String namaPetugas) {
         try {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/com/mycompany/projectoop/DashboardView.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(PATH_DASHBOARD_FXML));
             Parent rootDashboard = loader.load();
 
+            // [Pertemuan 15: FXMLLoader.getController() + Dependency Injection Model]
             DashboardController controller = loader.getController();
             controller.setKonteksAplikasi(this.bengkel, namaPetugas, this.statusMuatAwal, this::tampilkanSceneLogin);
 
@@ -192,7 +214,6 @@ public class AutoCareApp extends Application {
             this.primaryStage.setScene(sceneDashboard);
             this.primaryStage.centerOnScreen();
         } catch (IOException e) {
-            // [Pertemuan 14] Error handling pemuatan FXML agar aplikasi tidak crash
             DialogHelper.tampilkanError(
                     "Gagal Memuat Tampilan",
                     "File DashboardView.fxml tidak dapat dimuat.",
@@ -200,6 +221,11 @@ public class AutoCareApp extends Application {
         }
     }
 
+    /**
+     * [Pertemuan 2: Struktur dasar Java — main method]
+     *
+     * @param args argumen baris perintah
+     */
     public static void main(String[] args) {
         launch(args);
     }

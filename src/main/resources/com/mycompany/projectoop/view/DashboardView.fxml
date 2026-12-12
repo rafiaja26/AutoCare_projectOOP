@@ -2,10 +2,10 @@
 
 <!--
   =========================================================================
-  [Pertemuan 13 & 14: FXML Declarative — BorderPane, TabPane, Form Input]
+  [Pertemuan 13: JavaFX Layout & Controls — BorderPane, VBox, HBox, GridPane]
+  [Pertemuan 14: Form Input FXML, Event Handling, RadioButton, ComboBox, DatePicker]
+  [Pertemuan 15: MVC — Lapisan View Deklaratif (fx:controller ke paket controller)]
   =========================================================================
-  Halaman Dashboard Utama (Scene 2) AutoCare Service Studio.
-  Terhubung ke com.mycompany.projectoop.DashboardController via fx:controller.
 -->
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -24,13 +24,12 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.mycompany.projectoop.DashboardController"
+            fx:controller="com.mycompany.projectoop.controller.DashboardController"
             style="-fx-background-color: #f4f6fa;">
 
     <!-- [Pertemuan 13: Zona TOP BorderPane — Navbar HBox] -->
@@ -163,7 +162,7 @@
                     </HBox>
                 </Tab>
 
-                <!-- TAB 2: Manajemen Pelanggan (HashMap + Validasi Email Regex) -->
+                <!-- TAB 2: Manajemen Pelanggan (Pertemuan 9 HashMap + Pertemuan 14 Validasi Email Regex) -->
                 <Tab text="2. Pelanggan">
                     <HBox spacing="16">
                         <padding>
@@ -210,12 +209,20 @@
                               style="-fx-background-color: white; -fx-padding: 14; -fx-border-color: #dce1eb; -fx-border-radius: 6; -fx-background-radius: 6;">
                             <Label text="Daftar Pelanggan Terdaftar (HashMap)"
                                    style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1f3c88;"/>
+                            <!-- [Pertemuan 9: Pencarian Pelanggan berdasarkan KEY HashMap (.containsKey & .get)] -->
+                            <HBox spacing="8">
+                                <TextField fx:id="txtCariPelanggan" HBox.hgrow="ALWAYS"
+                                           promptText="Cari pelanggan berdasarkan No KTP / ID (contoh: 3201001)"
+                                           onAction="#handleCariPelanggan"/>
+                                <Button fx:id="btnCariPelanggan" text="Cari ID KTP"
+                                        onAction="#handleCariPelanggan"/>
+                            </HBox>
                             <ListView fx:id="lvPelanggan" VBox.vgrow="ALWAYS"/>
                         </VBox>
                     </HBox>
                 </Tab>
 
-                <!-- TAB 3: Transaksi Servis (Association) & Log File Teks -->
+                <!-- TAB 3: Transaksi Servis (Pertemuan 10 Association) & Log File Teks (Pertemuan 11) -->
                 <Tab text="3. Transaksi &amp; Log Servis">
                     <VBox spacing="12">
                         <padding>
